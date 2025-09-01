@@ -1,25 +1,19 @@
 cat > README.md << 'EOF'
 ---
-title: AI Article Summarizer (Qwen + Kokoro)
+title: Article Summarizer
 emoji: 📰
-colorFrom: indigo
-colorTo: purple
+colorFrom: purple
+colorTo: indigo
 sdk: docker
-pinned: false
 license: apache-2.0
-short_description: Scrape articles, summarize with Qwen, speak via Kokoro TTS.
+short_description: Scrape, summarize with Qwen, speak with Kokoro.
 ---
 
-# AI Article Summarizer
+# Article Summarizer
 
-Dark, fluid Flask app that scrapes articles, summarizes with **Qwen 0.6B**, and optionally speaks results with **Kokoro TTS**.  
-Runs on the free CPU tier. First run downloads models; later requests are fast.
-
-## Tips
-- If a site blocks scraping, set `ALLOW_PROXY_FALLBACK=1` in Space settings.
-- Status endpoint: `/status`.
+Dark, fluid Flask app that scrapes articles, summarizes with **Qwen 0.6B**, and can speak results with **Kokoro TTS** (CPU-only).
 EOF
 
 git add README.md
-git commit -m "Fix README metadata length"
+git commit -m "Fix: add minimal valid repo card"
 git push
