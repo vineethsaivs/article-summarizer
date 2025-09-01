@@ -311,8 +311,22 @@ BROWSER_HEADERS = {
 }
 
 # Create output dirs
-os.makedirs("static/audio", exist_ok=True)
-os.makedirs("static/summaries", exist_ok=True)
+# os.makedirs("static/audio", exist_ok=True)
+# os.makedirs("static/summaries", exist_ok=True)
+
+# Create output dirs (robust, relative to this file)
+from pathlib import Path
+BASE_DIR = Path(__file__).parent.resolve()
+STATIC_DIR = BASE_DIR / "static"
+AUDIO_DIR = STATIC_DIR / "audio"
+SUMM_DIR = STATIC_DIR / "summaries"
+
+for p in (AUDIO_DIR, SUMM_DIR):
+    try:
+        p.mkdir(parents=True, exist_ok=True)
+    except PermissionError:
+        logger.warning("No permission to create %s (will rely on image pre-created dirs).", p)
+
 
 # ---------------- Helpers ----------------
 def _get_device():

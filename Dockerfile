@@ -1,44 +1,39 @@
-# Small, compatible base image
+# Hugging Face Spaces (Docker)
 FROM python:3.10-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     HF_HOME=/cache/hf \
-    TRANSFORMERS_CACHE=/cache/hf \
     TORCH_HOME=/cache/torch \
     PORT=7860 \
-    RUNNING_GUNICORN=1 \ 
-    # Optional: set 1 to allow proxy fallback for stubborn sites (non-paywalled).
+    RUNNING_GUNICORN=1 \
     ALLOW_PROXY_FALLBACK=0
 
-# System deps: espeak-ng for Kokoro phonemizer, sndfile for soundfile, ffmpeg optional
+# System deps for soundfile & Kokoro
 RUN apt-get update && apt-get install -y --no-install-recommends \
     espeak-ng ffmpeg libsndfile1 git build-essential \
     && rm -rf /var/lib/apt/lists/*
 
+# Create an unprivileged user and give it ownership of /app and caches
+RUN useradd -m -u 1000 appuser && \
+    mkdir -p /app /cache/hf /cache/torch && \
+    chown -R appuser:appuser /app /cache
+
 WORKDIR /app
 
-# Install Python deps first to leverage Docker layer caching
-COPY requirements.txt .
+# Install Python deps first (layer cache)
+COPY --chown=appuser:appuser requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
-# (Optional but useful) Preload models during build so first start is snappy
-# If this step times out in your Space, just comment it out.
-RUN python - <<'PY'
-from transformers import AutoModelForCausalLM, AutoTokenizer
-print("Downloading Qwen/Qwen3-0.6B…")
-AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B")
-AutoModelForCausalLM.from_pretrained("Qwen/Qwen3-0.6B", torch_dtype="auto", device_map="auto")
-print("Priming Kokoro…")
-from kokoro import KPipeline
-KPipeline(lang_code="a")
-print("Preload done.")
-PY
+# Copy the app code
+COPY --chown=appuser:appuser . .
 
-# Copy the app
-COPY . .
+# Pre-create static folders with correct ownership/permissions
+RUN mkdir -p /app/static/audio /app/static/summaries && \
+    chmod -R 775 /app/static
 
-# Flask will read PORT from env (default 7860). We already handle this in app.py.
+USER appuser
+
 EXPOSE 7860
 CMD ["python", "app.py"]
