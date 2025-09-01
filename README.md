@@ -1,4 +1,3 @@
-cat > README.md << 'EOF'
 ---
 title: Article Summarizer
 emoji: 📰
@@ -11,9 +10,9 @@ short_description: Scrape, summarize with Qwen, speak with Kokoro.
 
 # Article Summarizer
 
-Dark, fluid Flask app that scrapes articles, summarizes with **Qwen 0.6B**, and can speak results with **Kokoro TTS** (CPU-only).
-EOF
+Dark, fluid Flask app that scrapes articles, summarizes with **Qwen 0.6B**, and can speak results with **Kokoro TTS** (CPU-only).  
+Runs fine on the free CPU tier. First run downloads models; later requests are fast.
 
-git add README.md
-git commit -m "Fix: add minimal valid repo card"
-git push
+## Tips
+- If a site blocks scraping, set `ALLOW_PROXY_FALLBACK=1` in Space settings.
+- The status endpoint `/status` shows whether models are loaded.
