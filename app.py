@@ -1,262 +1,3 @@
-# #!/usr/bin/env python3
-# """
-# Flask Web Application for Article Summarizer with TTS
-# """
-
-# from flask import Flask, render_template, request, jsonify, send_file, url_for
-# import os
-# import sys
-# import torch
-# import trafilatura
-# import soundfile as sf
-# import time
-# import threading
-# from datetime import datetime
-# from transformers import AutoModelForCausalLM, AutoTokenizer
-# from kokoro import KPipeline
-# import logging
-
-# # Configure logging
-# logging.basicConfig(level=logging.INFO)
-# logger = logging.getLogger(__name__)
-
-# app = Flask(__name__)
-# app.config['SECRET_KEY'] = 'your-secret-key-here'
-
-# # Global variables to store models (load once, use many times)
-# qwen_model = None
-# qwen_tokenizer = None
-# kokoro_pipeline = None
-# model_loading_status = {"loaded": False, "error": None}
-
-# # Create directories for generated files
-# os.makedirs("static/audio", exist_ok=True)
-# os.makedirs("static/summaries", exist_ok=True)
-
-# def load_models():
-#     """Load Qwen and Kokoro models on startup"""
-#     global qwen_model, qwen_tokenizer, kokoro_pipeline, model_loading_status
-    
-#     try:
-#         logger.info("Loading Qwen3-0.6B model...")
-#         model_name = "Qwen/Qwen3-0.6B"
-        
-#         qwen_tokenizer = AutoTokenizer.from_pretrained(model_name)
-#         qwen_model = AutoModelForCausalLM.from_pretrained(
-#             model_name,
-#             torch_dtype="auto",
-#             device_map="auto"
-#         )
-        
-#         logger.info("Loading Kokoro TTS model...")
-#         kokoro_pipeline = KPipeline(lang_code='a')
-        
-#         model_loading_status["loaded"] = True
-#         logger.info("All models loaded successfully!")
-        
-#     except Exception as e:
-#         model_loading_status["error"] = str(e)
-#         logger.error(f"Failed to load models: {e}")
-
-# def scrape_article_text(url: str) -> tuple[str, str]:
-#     """
-#     Scrape article and return (content, error_message)
-#     """
-#     try:
-#         downloaded = trafilatura.fetch_url(url)
-#         if downloaded is None:
-#             return None, "Failed to download the article content."
-        
-#         article_text = trafilatura.extract(downloaded, include_comments=False, include_tables=False)
-#         if article_text:
-#             return article_text, None
-#         else:
-#             return None, "Could not find main article text on the page."
-            
-#     except Exception as e:
-#         return None, f"Error scraping article: {str(e)}"
-
-# def summarize_with_qwen(text: str) -> tuple[str, str]:
-#     """
-#     Generate summary and return (summary, error_message)
-#     """
-#     try:
-#         prompt = f"""
-#         Please provide a concise and clear summary of the following article. 
-#         Focus on the main points, key findings, and conclusions. The summary should be 
-#         easy to understand for someone who has not read the original text.
-
-#         ARTICLE:
-#         {text}
-#         """
-        
-#         messages = [{"role": "user", "content": prompt}]
-        
-#         text_input = qwen_tokenizer.apply_chat_template(
-#             messages,
-#             tokenize=False,
-#             add_generation_prompt=True,
-#             enable_thinking=False 
-#         )
-        
-#         model_inputs = qwen_tokenizer([text_input], return_tensors="pt").to(qwen_model.device)
-        
-#         generated_ids = qwen_model.generate(
-#             **model_inputs,
-#             max_new_tokens=512,
-#             temperature=0.7,
-#             top_p=0.8,
-#             top_k=20
-#         )
-        
-#         output_ids = generated_ids[0][len(model_inputs.input_ids[0]):]
-#         summary = qwen_tokenizer.decode(output_ids, skip_special_tokens=True).strip()
-        
-#         return summary, None
-        
-#     except Exception as e:
-#         return None, f"Error generating summary: {str(e)}"
-
-# def generate_speech(summary: str, voice: str) -> tuple[str, str, float]:
-#     """
-#     Generate speech and return (filename, error_message, duration)
-#     """
-#     try:
-#         generator = kokoro_pipeline(summary, voice=voice)
-        
-#         audio_chunks = []
-#         total_duration = 0
-        
-#         for i, (gs, ps, audio) in enumerate(generator):
-#             audio_chunks.append(audio)
-#             total_duration += len(audio) / 24000
-        
-#         if len(audio_chunks) > 1:
-#             combined_audio = torch.cat(audio_chunks, dim=0)
-#         else:
-#             combined_audio = audio_chunks[0]
-        
-#         # Generate unique filename
-#         timestamp = int(time.time())
-#         filename = f"summary_{timestamp}.wav"
-#         filepath = os.path.join("static", "audio", filename)
-        
-#         sf.write(filepath, combined_audio.numpy(), 24000)
-        
-#         return filename, None, total_duration
-        
-#     except Exception as e:
-#         return None, f"Error generating speech: {str(e)}", 0
-
-# @app.route('/')
-# def index():
-#     """Main page"""
-#     return render_template('index.html')
-
-# @app.route('/status')
-# def status():
-#     """Check if models are loaded"""
-#     return jsonify(model_loading_status)
-
-# @app.route('/process', methods=['POST'])
-# def process_article():
-#     """Process article URL - scrape, summarize, and optionally generate speech"""
-    
-#     if not model_loading_status["loaded"]:
-#         return jsonify({
-#             "success": False,
-#             "error": "Models not loaded yet. Please wait."
-#         })
-    
-#     data = request.get_json()
-#     url = data.get('url', '').strip()
-#     generate_audio = data.get('generate_audio', False)
-#     voice = data.get('voice', 'af_heart')
-    
-#     if not url:
-#         return jsonify({"success": False, "error": "Please provide a valid URL."})
-    
-#     # Step 1: Scrape article
-#     article_content, scrape_error = scrape_article_text(url)
-#     if scrape_error:
-#         return jsonify({"success": False, "error": scrape_error})
-    
-#     # Step 2: Generate summary
-#     summary, summary_error = summarize_with_qwen(article_content)
-#     if summary_error:
-#         return jsonify({"success": False, "error": summary_error})
-    
-#     # Prepare response
-#     response_data = {
-#         "success": True,
-#         "summary": summary,
-#         "article_length": len(article_content),
-#         "summary_length": len(summary),
-#         "compression_ratio": round(len(summary) / len(article_content) * 100, 1),
-#         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-#     }
-    
-#     # Step 3: Generate speech if requested
-#     if generate_audio:
-#         audio_filename, audio_error, duration = generate_speech(summary, voice)
-#         if audio_error:
-#             response_data["audio_error"] = audio_error
-#         else:
-#             response_data["audio_file"] = f"/static/audio/{audio_filename}"
-#             response_data["audio_duration"] = round(duration, 2)
-    
-#     return jsonify(response_data)
-
-# @app.route('/voices')
-# def get_voices():
-#     """Get available voice options"""
-#     voices = [
-#         {"id": "af_heart", "name": "Female - Heart", "grade": "A", "description": "❤️ Warm female voice (best quality)"},
-#         {"id": "af_bella", "name": "Female - Bella", "grade": "A-", "description": "🔥 Energetic female voice"},
-#         {"id": "af_nicole", "name": "Female - Nicole", "grade": "B-", "description": "🎧 Professional female voice"},
-#         {"id": "am_michael", "name": "Male - Michael", "grade": "C+", "description": "Clear male voice"},
-#         {"id": "am_fenrir", "name": "Male - Fenrir", "grade": "C+", "description": "Strong male voice"},
-#         {"id": "af_sarah", "name": "Female - Sarah", "grade": "C+", "description": "Gentle female voice"},
-#         {"id": "bf_emma", "name": "British Female - Emma", "grade": "B-", "description": "🇬🇧 British accent"},
-#         {"id": "bm_george", "name": "British Male - George", "grade": "C", "description": "🇬🇧 British male voice"}
-#     ]
-#     return jsonify(voices)
-# # Kick off model loading when running under Gunicorn/containers
-# if os.environ.get("RUNNING_GUNICORN", "0") == "1":
-#     threading.Thread(target=load_models, daemon=True).start()
-
-
-# if __name__ == '__main__':
-#     import argparse
-    
-#     # Parse command line arguments
-#     parser = argparse.ArgumentParser(description='AI Article Summarizer Web App')
-#     parser.add_argument('--port', type=int, default=5001, help='Port to run the server on (default: 5001)')
-#     parser.add_argument('--host', type=str, default='0.0.0.0', help='Host to bind to (default: 0.0.0.0)')
-#     args = parser.parse_args()
-    
-#     # Load models in background thread
-#     threading.Thread(target=load_models, daemon=True).start()
-    
-#     # Run Flask app
-#     print("🚀 Starting Article Summarizer Web App...")
-#     print("📚 Models are loading in the background...")
-#     print(f"🌐 Open http://localhost:{args.port} in your browser")
-    
-#     try:
-#         app.run(debug=True, host=args.host, port=args.port)
-#     except OSError as e:
-#         if "Address already in use" in str(e):
-#             print(f"❌ Port {args.port} is already in use!")
-#             print("💡 Try a different port:")
-#             print(f"   python app.py --port {args.port + 1}")
-#             print("📱 Or disable AirPlay Receiver in System Preferences → General → AirDrop & Handoff")
-#         else:
-#             raise
-
-
-
-
 #!/usr/bin/env python3
 """
 Flask Web Application for Article Summarizer with TTS
@@ -269,13 +10,14 @@ import threading
 import logging
 from datetime import datetime
 import re
+from pathlib import Path
 
 import torch
 import trafilatura
 import soundfile as sf
+import requests
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from kokoro import KPipeline
-import requests  # ensure requests>=2.32.0 in requirements.txt
 
 # ---------------- Logging ----------------
 logging.basicConfig(level=logging.INFO)
@@ -310,12 +52,7 @@ BROWSER_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-# Create output dirs
-# os.makedirs("static/audio", exist_ok=True)
-# os.makedirs("static/summaries", exist_ok=True)
-
 # Create output dirs (robust, relative to this file)
-from pathlib import Path
 BASE_DIR = Path(__file__).parent.resolve()
 STATIC_DIR = BASE_DIR / "static"
 AUDIO_DIR = STATIC_DIR / "audio"
@@ -326,7 +63,6 @@ for p in (AUDIO_DIR, SUMM_DIR):
         p.mkdir(parents=True, exist_ok=True)
     except PermissionError:
         logger.warning("No permission to create %s (will rely on image pre-created dirs).", p)
-
 
 # ---------------- Helpers ----------------
 def _get_device():
@@ -350,14 +86,24 @@ _THINK_TAGS_RE = re.compile(r"</?\s*(think|reasoning|thought)\b[^>]*>", re.IGNOR
 def _strip_reasoning(text: str) -> str:
     cleaned = _THINK_BLOCK_RE.sub("", text)          # remove full blocks
     cleaned = _THINK_TAGS_RE.sub("", cleaned)        # remove any stray tags
-    # optionally collapse leftover triple-backtick blocks that only had think text
-    cleaned = re.sub(r"```(?:\w+)?\s*```", "", cleaned)
+    cleaned = re.sub(r"```(?:\w+)?\s*```", "", cleaned)  # collapse empty fenced blocks
     return cleaned.strip()
 
 def _normalize_url_for_proxy(u: str) -> str:
     # r.jina.ai expects 'http://<host>/<path>' after it; unify scheme-less
     u2 = u.replace("https://", "").replace("http://", "")
     return f"https://r.jina.ai/http://{u2}"
+
+def _maybe_extract_from_html(pasted: str) -> str:
+    """If the pasted text looks like HTML, try to extract the main text via trafilatura."""
+    looks_html = bool(re.search(r"</?(html|div|p|article|section|span|body|h1|h2)\b", pasted, re.I))
+    if not looks_html:
+        return pasted
+    try:
+        extracted = trafilatura.extract(pasted, include_comments=False, include_tables=False) or ""
+        return extracted.strip() or pasted
+    except Exception:
+        return pasted
 
 # ---------------- Model Load ----------------
 def load_models():
@@ -427,7 +173,7 @@ def scrape_article_text(url: str) -> tuple[str | None, str | None]:
             try:
                 pr = requests.get(proxy_url, headers=BROWSER_HEADERS, timeout=15)
                 if pr.status_code == 200 and pr.text:
-                    extracted = trafilatura.extract(pr.text) or pr.text
+                    extracted = trafilatura.extract(pr.text, include_comments=False, include_tables=False) or pr.text
                     if extracted and extracted.strip():
                         return extracted.strip(), None
             except requests.RequestException as e:
@@ -470,7 +216,7 @@ def summarize_with_qwen(text: str) -> tuple[str | None, str | None]:
                     "Do not include analysis, steps, or <think> tags."
                 ),
             },
-            {"role": "user", "content": user_content},  # <-- important: pass the TRIMMED content
+            {"role": "user", "content": user_content},
         ]
 
         # Build the chat prompt text (disable thinking if supported)
@@ -524,8 +270,8 @@ def generate_speech(summary: str, voice: str) -> tuple[str | None, str | None, f
 
         ts = int(time.time())
         filename = f"summary_{ts}.wav"
-        filepath = os.path.join("static", "audio", filename)
-        sf.write(filepath, combined.numpy(), 24000)
+        filepath = AUDIO_DIR / filename
+        sf.write(str(filepath), combined.numpy(), 24000)
 
         return filename, None, total_duration
     except Exception as e:
@@ -546,15 +292,23 @@ def process_article():
         return jsonify({"success": False, "error": "Models not loaded yet. Please wait."})
 
     data = request.get_json(force=True, silent=True) or {}
+
+    # New: accept raw pasted text
+    pasted_text = (data.get("text") or "").strip()
     url = (data.get("url") or "").strip()
     generate_audio = bool(data.get("generate_audio", False))
     voice = (data.get("voice") or "af_heart").strip()
 
-    if not url:
-        return jsonify({"success": False, "error": "Please provide a valid URL."})
+    if not pasted_text and not url:
+        return jsonify({"success": False, "error": "Please paste text or provide a valid URL."})
 
-    # 1) Scrape
-    article_content, scrape_error = scrape_article_text(url)
+    # 1) Resolve content: prefer pasted text if provided
+    if pasted_text:
+        article_content = _maybe_extract_from_html(pasted_text)
+        scrape_error = None
+    else:
+        article_content, scrape_error = scrape_article_text(url)
+
     if scrape_error:
         return jsonify({"success": False, "error": scrape_error})
 
@@ -612,7 +366,7 @@ if __name__ == "__main__":
     # Load models in background thread
     threading.Thread(target=load_models, daemon=True).start()
 
-    # Respect platform env PORT when present
+    # Respect platform env PORT when present (HF Spaces: 7860)
     port = int(os.environ.get("PORT", args.port))
 
     print("🚀 Starting Article Summarizer Web App…")

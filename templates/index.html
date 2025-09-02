@@ -9,232 +9,133 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root{
-      --bg-0:#0b0f17;
-      --bg-1:#0f1624;
-      --bg-2:#121a2b;
+      --bg-0:#0b0f17; --bg-1:#0f1624; --bg-2:#121a2b;
       --glass: rgba(255,255,255,.04);
-      --muted: #9aa4bf;
-      --text: #e7ecf8;
-      --accent-1:#6d6aff;
-      --accent-2:#7b5cff;
-      --accent-3:#00d4ff;
-      --ok:#21d19f;
-      --warn:#ffb84d;
-      --err:#ff6b6b;
+      --muted: #9aa4bf; --text: #e7ecf8;
+      --accent-1:#6d6aff; --accent-2:#7b5cff; --accent-3:#00d4ff;
+      --ok:#21d19f; --warn:#ffb84d; --err:#ff6b6b;
       --ring: 0 0 0 1px rgba(255,255,255,.07), 0 0 0 6px rgba(124, 58, 237, .12);
       --shadow: 0 20px 60px rgba(0,0,0,.45), 0 8px 20px rgba(0,0,0,.35);
-      --radius-xl:22px;
-      --radius-lg:16px;
-      --radius-md:12px;
-      --radius-sm:10px;
-      --grad: conic-gradient(from 220deg at 50% 50%, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      --radius-xl:22px; --radius-lg:16px; --radius-md:12px; --radius-sm:10px;
     }
     *{box-sizing:border-box}
     html,body{height:100%}
     body{
       margin:0;
-      font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
       color:var(--text);
+      /* smoothed background (no mid-page band) */
       background:
-        radial-gradient(1200px 600px at -10% -10%, rgba(109,106,255,.20), transparent 50%),
-        radial-gradient(900px 500px at 120% -10%, rgba(0,212,255,.16), transparent 55%),
-        radial-gradient(1200px 900px at 50% 120%, rgba(123,92,255,.18), transparent 60%),
-        linear-gradient(180deg, var(--bg-0), var(--bg-1) 50%, var(--bg-2));
+        radial-gradient(1200px 600px at -10% -10%, rgba(109,106,255,.18), transparent 52%),
+        radial-gradient(900px 500px at 120% -10%, rgba(0,212,255,.14), transparent 56%),
+        radial-gradient(1200px 900px at 50% 120%, rgba(123,92,255,.14), transparent 62%),
+        linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 38%, var(--bg-2) 100%);
+      background-attachment: fixed, fixed, fixed, fixed;
       overflow-y:auto;
     }
 
-    /* Top progress bar */
-    .bar{
-      position:fixed; inset:0 0 auto 0; height:3px; z-index:9999;
+    .bar{position:fixed; inset:0 0 auto 0; height:3px; z-index:9999;
       background: linear-gradient(90deg, var(--accent-3), var(--accent-2), var(--accent-1));
-      background-size:200% 100%;
-      transform:scaleX(0); transform-origin:left;
-      box-shadow:0 0 18px rgba(0,212,255,.45);
-      transition:transform .2s ease-out;
+      background-size:200% 100%; transform:scaleX(0); transform-origin:left;
+      box-shadow:0 0 18px rgba(0,212,255,.45); transition:transform .2s ease-out;
       animation:bar-move 2.2s linear infinite;
     }
     @keyframes bar-move{0%{background-position:0 0}100%{background-position:200% 0}}
-
-    .wrap{
-      max-width:1080px; margin:72px auto; padding:0 24px;
-    }
-    .hero{
-      display:flex; flex-direction:column; align-items:center; gap:14px; margin-bottom:28px; text-align:center;
-    }
-    .hero-badge{
-      display:inline-flex; align-items:center; gap:10px; padding:8px 12px; border-radius:999px;
+    .wrap{max-width:1080px; margin:72px auto; padding:0 24px}
+    .hero{display:flex; flex-direction:column; align-items:center; gap:14px; margin-bottom:28px; text-align:center}
+    .hero-badge{display:inline-flex; align-items:center; gap:10px; padding:8px 12px; border-radius:999px;
       background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
-      border:1px solid rgba(255,255,255,.08);
-      backdrop-filter: blur(8px);
-      box-shadow: var(--shadow);
-    }
+      border:1px solid rgba(255,255,255,.08); backdrop-filter: blur(8px); box-shadow: var(--shadow)}
     .dot{width:8px;height:8px;border-radius:50%; background:var(--warn); box-shadow:0 0 0 6px rgba(255,184,77,.14)}
     .dot.ready{background:var(--ok); box-shadow:0 0 0 6px rgba(33,209,159,.14)}
     .hero h1{font-size: clamp(28px, 5vw, 44px); margin:0; font-weight:800; letter-spacing:-.02em; line-height:1.05}
-    .grad-text{
-      background: linear-gradient(92deg, #f0f3ff, #bfc8ff 30%, #9ad8ff 60%, #c2b5ff 90%);
-      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
-    }
+    .grad-text{background: linear-gradient(92deg, #f0f3ff, #bfc8ff 30%, #9ad8ff 60%, #c2b5ff 90%);
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
     .hero p{margin:0; color:var(--muted); font-size:15.5px}
 
+    /* uniform glass surface on the card */
     .panel{
-      position:relative;
-      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
-      border:1px solid rgba(255,255,255,.08);
-      border-radius: var(--radius-xl);
-      padding:24px;
-      box-shadow: var(--shadow);
-      overflow:hidden;
+      position:relative; background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08); border-radius: var(--radius-xl);
+      padding:24px; box-shadow: var(--shadow); overflow:hidden
     }
-    .panel::before{
-      content:"";
-      position:absolute; inset:-1px;
-      border-radius:inherit;
-      padding:1px;
+    .panel::before{content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1px;
       background:linear-gradient(180deg, rgba(175,134,255,.35) 0%, rgba(0,212,255,.18) 100%);
       -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite:xor; mask-composite: exclude;
-      pointer-events:none;
-    }
+      -webkit-mask-composite:xor; mask-composite: exclude; pointer-events:none; opacity:.85}
 
-    .form-grid{display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center}
-    .input{
-      width:100%;
-      background:rgba(0,0,0,.35);
-      border:1px solid rgba(255,255,255,.12);
-      border-radius:var(--radius-lg);
-      padding:14px 16px;
-      color:var(--text);
-      font-size:15.5px;
-      outline:none;
+    .seg{display:inline-flex; padding:6px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09);
+      border-radius:999px; gap:6px}
+    .seg button{border:0; border-radius:999px; padding:10px 14px; color:var(--text);
+      background:transparent; cursor:pointer; font-weight:700; font-size:14px}
+    .seg button.active{background:linear-gradient(135deg, #7b5cff 0%, #00d4ff 100%); color:#0b0f17}
+
+    .grid{display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center}
+    .input, .textarea{
+      width:100%; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.12);
+      border-radius:16px; padding:14px 16px; color:var(--text); font-size:15.5px; outline:none;
       transition:border .2s ease, box-shadow .2s ease, background .2s ease;
     }
-    .input::placeholder{color:#7f8aad}
-    .input:focus{border-color:rgba(0,212,255,.55); box-shadow: var(--ring)}
+    .input::placeholder, .textarea::placeholder{color:#7f8aad}
+    .input:focus, .textarea:focus{border-color:rgba(0,212,255,.55); box-shadow: var(--ring)}
+    .textarea{min-height:160px; resize:vertical}
+    .hint{color:var(--muted); font-size:12.5px; margin-top:6px}
 
-    .btn{
-      position:relative;
-      display:inline-flex; align-items:center; justify-content:center; gap:10px;
-      padding:14px 18px;
-      border-radius:var(--radius-lg);
-      border:1px solid rgba(255,255,255,.12);
+    .btn{position:relative; display:inline-flex; align-items:center; justify-content:center; gap:10px;
+      padding:14px 18px; border-radius:16px; border:1px solid rgba(255,255,255,.12);
       color:#0b0f17; font-weight:700; letter-spacing:.02em;
       background: linear-gradient(135deg, #7b5cff 0%, #00d4ff 100%);
       box-shadow: 0 10px 30px rgba(0,212,255,.35), inset 0 1px 0 rgba(255,255,255,.15);
-      cursor:pointer; user-select:none;
-      transition: transform .08s ease, filter .15s ease, box-shadow .2s ease, opacity .2s ease;
-    }
+      cursor:pointer; user-select:none; transition: transform .08s ease, filter .15s ease, box-shadow .2s ease, opacity .2s ease}
     .btn:hover{transform: translateY(-1px)}
     .btn:active{transform: translateY(0)}
     .btn:disabled{opacity:.55; cursor:not-allowed; filter:grayscale(.2)}
 
     .row{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px}
-
-    /* Switch */
-    .switch{
-      display:inline-flex; align-items:center; gap:12px; cursor:pointer; user-select:none;
-      padding:10px 12px; border-radius:999px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);
-    }
-    .switch .track{
-      width:44px; height:24px; background:rgba(255,255,255,.12); border-radius:999px; position:relative; transition: background .2s ease;
-    }
-    .switch .thumb{
-      width:18px; height:18px; border-radius:50%; background:white; position:absolute; top:3px; left:3px;
-      box-shadow:0 4px 16px rgba(0,0,0,.45);
-      transition:left .18s ease, background .2s ease, transform .18s ease;
-    }
+    .switch{display:inline-flex; align-items:center; gap:12px; cursor:pointer; user-select:none;
+      padding:10px 12px; border-radius:999px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08)}
+    .switch .track{width:44px; height:24px; background:rgba(255,255,255,.12); border-radius:999px; position:relative; transition: background .2s ease}
+    .switch .thumb{width:18px; height:18px; border-radius:50%; background:white; position:absolute; top:3px; left:3px;
+      box-shadow:0 4px 16px rgba(0,0,0,.45); transition:left .18s ease, background .2s ease, transform .18s ease}
     .switch input{display:none}
     .switch input:checked + .track{background:linear-gradient(90deg, #00d4ff, #7b5cff)}
     .switch input:checked + .track .thumb{left:23px; background:#0b0f17; transform:scale(1.05)}
 
-    /* Collapsible voice panel */
-    .collapse{
-      overflow:hidden; max-height:0; opacity:0; transform: translateY(-4px);
-      transition:max-height .35s ease, opacity .25s ease, transform .25s ease;
-    }
+    .collapse{overflow:hidden; max-height:0; opacity:0; transform: translateY(-4px); transition:max-height .35s ease, opacity .25s ease, transform .25s ease}
     .collapse.open{max-height:520px; opacity:1; transform:none}
 
-    .voices{
-      display:grid; gap:12px; margin-top:12px;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    }
-    .voice{
-      position:relative; padding:14px; border-radius:var(--radius-md);
-      background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08);
-      transition: transform .12s ease, box-shadow .2s ease, border .2s ease, background .2s ease;
-      cursor:pointer;
-    }
+    .voices{display:grid; gap:12px; margin-top:12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))}
+    .voice{position:relative; padding:14px; border-radius:12px; background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.08); transition: transform .12s ease, box-shadow .2s ease, border .2s ease, background .2s ease; cursor:pointer}
     .voice:hover{transform: translateY(-2px); box-shadow: var(--shadow); border-color: rgba(0,212,255,.25)}
     .voice.selected{background:linear-gradient(180deg, rgba(0,212,255,.08), rgba(123,92,255,.08)); border-color: rgba(123,92,255,.55)}
     .voice .name{font-weight:700; letter-spacing:.01em}
     .voice .meta{color:var(--muted); font-size:12.5px; margin-top:6px; display:flex; gap:10px; align-items:center}
-    .voice .badge{
-      font-size:11px; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.14);
-      background:rgba(255,255,255,.05);
-    }
+    .voice .badge{font-size:11px; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05)}
 
-    /* Results */
     .results{margin-top:18px}
     .chips{display:flex; flex-wrap:wrap; gap:10px}
-    .chip{
-      font-size:12.5px; color:#cdd6f6;
-      padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.03);
-    }
-    .toolbar{
-      display:flex; gap:10px; flex-wrap:wrap; margin-top:12px
-    }
-    .tbtn{
-      display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:10px;
-      background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); color:var(--text);
-      cursor:pointer; font-size:13px; transition: background .15s ease, transform .08s ease;
-    }
-    .tbtn:hover{background:rgba(255,255,255,.08)}
-    .tbtn:active{transform: translateY(1px)}
+    .chip{font-size:12.5px; color:#cdd6f6; padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.03)}
+    .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+    .tbtn{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.1); color:var(--text); cursor:pointer; font-size:13px; transition: background .15s ease, transform .08s ease}
+    .tbtn:hover{background:rgba(255,255,255,.08)} .tbtn:active{transform: translateY(1px)}
 
-    .summary{
-      margin-top:14px;
-      background:rgba(0,0,0,.35);
-      border:1px solid rgba(255,255,255,.1);
-      border-radius:var(--radius-lg);
-      padding:18px;
-      line-height:1.7;
-      font-size:15.5px;
-      white-space:pre-wrap;
-      min-height:120px;
-    }
-
-    /* Skeleton */
-    .skeleton{
-      position:relative; overflow:hidden; background:rgba(255,255,255,.06); border-radius:10px;
-    }
-    .skeleton::after{
-      content:""; position:absolute; inset:0;
-      background:linear-gradient(100deg, transparent, rgba(255,255,255,.10), transparent);
-      transform:translateX(-100%); animation:shine 1.2s infinite;
-    }
+    .summary{margin-top:14px; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:18px; line-height:1.7; font-size:15.5px; white-space:pre-wrap; min-height:120px}
+    .skeleton{position:relative; overflow:hidden; background:rgba(255,255,255,.06); border-radius:10px}
+    .skeleton::after{content:""; position:absolute; inset:0; background:linear-gradient(100deg, transparent, rgba(255,255,255,.10), transparent);
+      transform:translateX(-100%); animation:shine 1.2s infinite}
     @keyframes shine{to{transform:translateX(100%)}}
 
-    /* Messages */
-    .msg{
-      margin-top:14px; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.08);
-      display:none; font-size:14px;
-    }
+    .msg{margin-top:14px; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.08); display:none; font-size:14px}
     .msg.err{display:block; color:#ffd8d8; background:rgba(255,107,107,.08)}
     .msg.ok{display:block; color:#d9fff4; background:rgba(33,209,159,.08)}
-
-    /* Audio card */
-    .audio{
-      margin-top:14px; padding:16px;
-      background:rgba(255,255,255,.03);
-      border:1px solid rgba(255,255,255,.08); border-radius:var(--radius-lg);
-    }
+    .audio{margin-top:14px; padding:16px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08); border-radius:16px}
     audio{width:100%; height:40px; outline:none}
-
-    /* Footer note */
     .foot{margin-top:14px; text-align:center; color:#7f8aad; font-size:12.5px}
 
     @media (max-width:720px){
-      .form-grid{grid-template-columns: 1fr}
+      .grid{grid-template-columns:1fr}
       .btn{width:100%}
     }
   </style>
@@ -253,13 +154,29 @@
     </header>
 
     <section class="panel">
+      <!-- Mode switch -->
+      <div class="row" style="justify-content:center; margin-bottom:12px">
+        <div class="seg" role="tablist" aria-label="Input mode">
+          <button id="modeUrlBtn" class="active" role="tab" aria-selected="true">URL</button>
+          <button id="modeTextBtn" role="tab" aria-selected="false">Paste Text</button>
+        </div>
+      </div>
+
       <form id="summarizerForm" autocomplete="on">
-        <div class="form-grid">
+        <!-- URL mode -->
+        <div id="urlMode" class="grid">
           <input id="articleUrl" class="input" type="url" inputmode="url"
-                 placeholder="Paste an article URL (https://…)" required />
-          <button id="submitBtn" class="btn" type="submit">
-            ✨ Summarize
-          </button>
+                 placeholder="Paste an article URL (https://…)" />
+          <button id="submitBtn" class="btn" type="submit">✨ Summarize</button>
+        </div>
+
+        <!-- Text mode -->
+        <div id="textMode" style="display:none; margin-top:12px">
+          <textarea id="articleText" class="textarea" placeholder="Paste the article text here…"></textarea>
+          <div class="hint"><span id="charCount">0</span> characters</div>
+          <div style="margin-top:12px">
+            <button id="submitBtnText" class="btn" type="submit">✨ Summarize Text</button>
+          </div>
         </div>
 
         <div class="row">
@@ -274,9 +191,7 @@
         </div>
 
         <div id="voiceSection" class="collapse" aria-hidden="true">
-          <div class="voices" id="voiceGrid">
-            <!-- Injected -->
-          </div>
+          <div class="voices" id="voiceGrid"></div>
         </div>
       </form>
 
@@ -321,12 +236,11 @@
     let modelsReady = false;
     let selectedVoice = localStorage.getItem("voiceId") || "af_heart";
     const bar = document.getElementById("bar");
+    let inputMode = "url"; // "url" | "text"
 
     // --------------- Utilities --------------
     const $ = (sel) => document.querySelector(sel);
-    function showBar(active) {
-      bar.style.transform = active ? "scaleX(1)" : "scaleX(0)";
-    }
+    function showBar(active) { bar.style.transform = active ? "scaleX(1)" : "scaleX(0)"; }
     function setStatus(ready, error){
       const dot = $("#statusDot");
       const text = $("#statusText");
@@ -337,13 +251,8 @@
         badge.style.borderColor = "rgba(255,107,107,.45)";
         return;
       }
-      if (ready){
-        dot.classList.add("ready");
-        text.textContent = "Models ready";
-      } else {
-        dot.classList.remove("ready");
-        text.textContent = "Loading AI models…";
-      }
+      if (ready){ dot.classList.add("ready"); text.textContent = "Models ready"; }
+      else { dot.classList.remove("ready"); text.textContent = "Loading AI models…"; }
     }
     function chip(text){ const span = document.createElement("span"); span.className="chip"; span.textContent=text; return span; }
     function fmt(x){ return new Intl.NumberFormat().format(x); }
@@ -387,9 +296,7 @@
           });
           grid.appendChild(el);
         });
-      }catch(e){
-        // ignore
-      }
+      }catch(e){ /* ignore */ }
     }
 
     // ------------- Collapsible voices --------
@@ -402,6 +309,33 @@
     generateAudio.addEventListener("change", e=> toggleVoices(e.target.checked));
     toggleVoices(generateAudio.checked); // on load
 
+    // ------------- Mode switching ------------
+    const urlMode = $("#urlMode");
+    const textMode = $("#textMode");
+    const modeUrlBtn = $("#modeUrlBtn");
+    const modeTextBtn = $("#modeTextBtn");
+    const urlInput = $("#articleUrl");
+    const textArea = $("#articleText");
+    const charCount = $("#charCount");
+
+    function setMode(m){
+      inputMode = m;
+      if (m === "url"){
+        urlMode.style.display = "grid";
+        textMode.style.display = "none";
+        modeUrlBtn.classList.add("active");
+        modeTextBtn.classList.remove("active");
+      } else {
+        urlMode.style.display = "none";
+        textMode.style.display = "block";
+        modeTextBtn.classList.add("active");
+        modeUrlBtn.classList.remove("active");
+      }
+    }
+    modeUrlBtn.addEventListener("click", ()=> setMode("url"));
+    modeTextBtn.addEventListener("click", ()=> setMode("text"));
+    textArea.addEventListener("input", ()=> { charCount.textContent = (textArea.value || "").length; });
+
     // ------------- Form submit ----------------
     const form = $("#summarizerForm");
     const loading = $("#loadingSection");
@@ -409,7 +343,7 @@
     const errorBox = $("#errorMessage");
     const okBox = $("#successMessage");
     const submitBtn = $("#submitBtn");
-    const urlInput = $("#articleUrl");
+    const submitBtnText = $("#submitBtnText");
 
     form.addEventListener("submit", async (e)=>{
       e.preventDefault();
@@ -420,10 +354,29 @@
         errorBox.style.display = "block";
         return;
       }
-      const url = urlInput.value.trim();
-      if (!url){ return; }
 
-      submitBtn.disabled = true;
+      const url = (urlInput.value || "").trim();
+      const text = (textArea.value || "").trim();
+
+      if (!text && !url){
+        errorBox.textContent = "Please paste text or provide a valid URL.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      if (inputMode === "url" && !url){
+        errorBox.textContent = "Please provide a valid URL or switch to Paste Text.";
+        errorBox.style.display = "block";
+        return;
+      }
+      if (inputMode === "text" && !text){
+        errorBox.textContent = "Please paste the article text or switch to URL.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitBtnText) submitBtnText.disabled = true;
       showBar(true);
       loading.style.display = "block";
       result.style.display = "none";
@@ -433,7 +386,7 @@
           method: "POST",
           headers: {"Content-Type":"application/json"},
           body: JSON.stringify({
-            url,
+            url, text,
             generate_audio: generateAudio.checked,
             voice: selectedVoice
           })
@@ -441,7 +394,8 @@
         const data = await res.json();
 
         loading.style.display = "none";
-        submitBtn.disabled = false;
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtnText) submitBtnText.disabled = false;
         showBar(false);
 
         if (!data.success){
@@ -456,7 +410,8 @@
 
       }catch(err){
         loading.style.display="none";
-        submitBtn.disabled=false;
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtnText) submitBtnText.disabled = false;
         showBar(false);
         errorBox.textContent = "Network error: " + (err?.message || err);
         errorBox.style.display = "block";
@@ -473,17 +428,14 @@
     const copyBtn = $("#copyBtn");
 
     function renderResult(r){
-      // Stats
       stats.innerHTML = "";
       stats.appendChild(chip(`📄 ${fmt(r.article_length)} → ${fmt(r.summary_length)} chars`));
       stats.appendChild(chip(`📉 ${r.compression_ratio}% compression`));
       stats.appendChild(chip(`🕒 ${r.timestamp}`));
 
-      // Summary
       summaryEl.textContent = r.summary || "";
       result.style.display = "block";
 
-      // Audio
       if (r.audio_file){
         audioEl.src = r.audio_file;
         audioWrap.style.display = "block";
@@ -503,15 +455,12 @@
         await navigator.clipboard.writeText(summaryEl.textContent || "");
         copyBtn.textContent = "✅ Copied";
         setTimeout(()=> copyBtn.textContent = "📋 Copy summary", 900);
-      }catch(e){
-        // ignore
-      }
+      }catch(e){ /* ignore */ }
     });
 
-    // ------------- Quality of life -------------
-    // Paste on Cmd/Ctrl+V if input empty
+    // ------------- QoL -------------
     window.addEventListener("paste", (e)=>{
-      if(document.activeElement !== urlInput && !urlInput.value){
+      if (inputMode === "url" && document.activeElement !== urlInput && !urlInput.value){
         const t = (e.clipboardData || window.clipboardData).getData("text");
         if (t?.startsWith("http")){ urlInput.value = t; }
       }
@@ -520,8 +469,9 @@
     // Init
     document.addEventListener("DOMContentLoaded", ()=>{
       checkModelStatus();
-      // Restore voice toggle state hint
       if (localStorage.getItem("voiceId")) selectedVoice = localStorage.getItem("voiceId");
+      setMode("url"); // default
+      charCount.textContent = "0";
     });
   </script>
 </body>
